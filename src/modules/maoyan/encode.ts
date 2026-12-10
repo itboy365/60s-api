@@ -57,8 +57,16 @@ export const fetchBoxOfficeByType = async (type: 'movie' | 'tv' | 'web', date?: 
     params.set('showDate', dayjs(date).tz(TZ_SHANGHAI).format('YYYYMMDD'))
   }
 
+  // 2026-12-09: the old `/i/api/dashboard-ajax/movie` now returns 403
+  // (openresty). Maoyan moved the realtime movie feed to
+  // `/dashboard-ajax/movie`, which returns the same JSON shape
+  // (movieList / nationBoxInfo / updateInfo / fontStyle) with no
+  // signing required. TV/Web have no equivalent public path found
+  // yet (their data now comes via the browser-only
+  // `/encrypt/dashboard-ajax` + H5guard token), so they keep the
+  // old path and now fail with a clear error instead of a JSON crash.
   const PATH_MAP: Record<'movie' | 'tv' | 'web', string> = {
-    movie: '/i/api/dashboard-ajax/movie',
+    movie: '/dashboard-ajax/movie',
     tv: '/i/api/dashboard/getTVData',
     web: '/i/api/dashboard/webHeatData',
   }
@@ -66,6 +74,13 @@ export const fetchBoxOfficeByType = async (type: 'movie' | 'tv' | 'web', date?: 
   const url = `https://piaofang.maoyan.com${PATH_MAP[type]}?${params}`
 
   const res = await fetch(url, { headers: { mygsig: getMygsig(PATH_MAP[type], params.toString()) } })
+  if (!res.ok) {
+    throw new Error(`Maoyan upstream HTTP ${res.status} for ${type}`)
+  }
+  const contentType = res.headers.get('content-type') || ''
+  if (!contentType.includes('json')) {
+    throw new Error(`Maoyan upstream returned non-JSON (${contentType}) for ${type}`)
+  }
   const data = transformRes(await res.json()) as DashboardRes
 
   return transformFormat(await processFontEncoding(data))

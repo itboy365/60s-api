@@ -1,0 +1,31 @@
+name: Sync upstream
+# 名字：同步上游
+
+on:
+  schedule:
+    - cron: '0 17 * * *'
+    # 定时：每天 UTC 17:00 跑一次
+    # 也就是北京时间每天凌晨 1:00
+  workflow_dispatch:
+    # 也能手动点一下就跑，不用等到凌晨
+
+permissions:
+  contents: write
+  # 权限：允许它写仓库里的文件
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    # 任务：在 GitHub 的服务器上跑
+    steps:
+      - uses: actions/checkout@v4
+        # 第一步：把你这个 fork 的代码拉下来
+      - run: |
+          git remote add upstream https://github.com/vikiboss/60s.git
+          # 加一个叫 upstream 的远程地址，就是原作者那个仓库
+          git fetch upstream
+          # 去原作者那儿拉最新的代码
+          git merge upstream/main --no-edit
+          # 把原作者的代码合进你这个 fork
+          git push origin main
+          # 推回你自己的仓库

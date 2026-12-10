@@ -157,8 +157,17 @@ class ServiceMaoyan {
     }
 
     const html = await (await fetch('https://piaofang.maoyan.com/i/globalBox/historyRank', { headers })).text()
-    const json = /var props = (\{.*?\});/.exec(html)?.[1] || '{}'
-    const data = JSON.parse(json)?.data || {}
+    // Maoyan's embedded `var props` is JS, not strict JSON: it contains
+    // bare `undefined` (e.g. `"utm_term":undefined`), which JSON.parse
+    // rejects. Sanitize those tokens to null before parsing.
+    const rawJson = /var props = (\{.*?\});/.exec(html)?.[1] || '{}'
+    const jsonStr = rawJson.replace(/:\s*undefined\b/g, ':null').replace(/:\s*NaN\b/g, ':null')
+    let data: Record<string, any> = {}
+    try {
+      data = JSON.parse(jsonStr)?.data || {}
+    } catch {
+      data = {}
+    }
 
     return {
       uid: /name="csrf"\s+content="([^"]+)"/.exec(html)?.[1] ?? '',

@@ -19,13 +19,24 @@ jobs:
     # 任务：在 GitHub 的服务器上跑
     steps:
       - uses: actions/checkout@v4
-        # 第一步：把你这个 fork 的代码拉下来
+        with:
+          # 必须拉完整历史，否则本地是浅克隆，没有共同祖先，
+          # git merge 会报 refusing to merge unrelated histories
+          fetch-depth: 0
       - run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
           git remote add upstream https://github.com/vikiboss/60s.git
           # 加一个叫 upstream 的远程地址，就是原作者那个仓库
           git fetch upstream
           # 去原作者那儿拉最新的代码
-          git merge upstream/main --no-edit
-          # 把原作者的代码合进你这个 fork
+          BEFORE=$(git rev-parse HEAD)
+          # 先记下合并前的位置
+          git merge --no-commit --no-ff upstream/main
+          # 把原作者的代码合进你这个 fork，先不提交
+          # 保证猫眼修复不被上游旧版覆盖：提交前恢复成合并前 fork 的版本，
+          # 这样推出去的合并提交里猫眼文件没有任何净变化
+          git checkout $BEFORE -- src/modules/maoyan/maoyan.module.ts src/modules/maoyan/encode.ts
+          if [ -f .git/MERGE_HEAD ]; then git commit -m "merge upstream, keep Maoyan fix"; fi
           git push origin main
           # 推回你自己的仓库

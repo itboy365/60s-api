@@ -1,0 +1,22 @@
+# 同步上游版本，由 Cloudflare itboy-cron 定时触发
+
+name: Sync upstream
+
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git remote add upstream https://github.com/vikiboss/60s.git
+          git fetch upstream
+          git merge --no-edit upstream/main || { git checkout --theirs .; git add -A; git commit --no-edit; }
+          git push origin main

@@ -1,8 +1,8 @@
 {
   "name": "60s-api",
   "type": "module",
-  "version": "3.0.1",
-  "updateTime": "2026/12/27 11:55:00",
+  "version": "3.0.2",
+  "updateTime": "2026/12/30 13:13:03",
   "packageManager": "pnpm@12.26.0",
   "prettier": {
     "printWidth": 120,
@@ -41,6 +41,7 @@
     "start": "PORT=4398 node node.ts",
     "test": "vitest run",
     "test:watch": "vitest",
+    "sponsors:check": "node scripts/check-sponsors.ts",
     "release": "bumpp",
     "update:awesome-js": "node ./src/v3/scripts/update-awesome-js.ts && prettier --write src/v3/data/awesome-js.json",
     "docker:build": "docker build -t vikiboss/60s .",
